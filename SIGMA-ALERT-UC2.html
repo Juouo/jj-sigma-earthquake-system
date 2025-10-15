@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGMA - Earthquake Alert System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        .status-panel {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .label {
+            display: block;
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        .status-value {
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .status-online {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .sensor-panel {
+            padding: 20px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .sensor-data {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+        }
+
+        .sensor-value {
+            background: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .vibration-indicator {
+            margin-top: 15px;
+        }
+
+        .vibration-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+            border-radius: 10px;
+            margin-bottom: 5px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .control-panel {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .log-panel, .blockchain-panel {
+            padding: 20px;
+        }
+
+        .log-container, .blockchain-container {
+            height: 150px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 10px;
+            background: #f8f9fa;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .block-entry {
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+
+        .alert-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .alert-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            animation: alertPop 0.5s ease;
+        }
+
+        @keyframes alertPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .alert-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        .alert-message h3 {
+            color: #dc3545;
+            margin-bottom: 10px;
+        }
+
+        .alert-details {
+            margin: 15px 0;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 5px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .earthquake-detected {
+            animation: earthquakeFlash 0.5s infinite;
+        }
+
+        @keyframes earthquakeFlash {
+            0%, 100% { background-color: white; }
+            50% { background-color: #fff3cd; }
+        }
+        
+        .permission-panel {
+            padding: 20px;
+            text-align: center;
+            background: #fff3cd;
+            border-radius: 8px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🚨 SIGMA</h1>
+            <p>Sistem Informasi Geospasial Mitigasi Bencana</p>
+        </header>
+
+        <!-- Status Panel -->
+        <div class="status-panel">
+            <div class="status-item">
+                <span class="label">Status Jaringan:</span>
+                <span id="network-status" class="status-online">🟢 ONLINE</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Node Aktif:</span>
+                <span id="active-nodes" class="status-value">1</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Konsensus:</span>
+                <span id="consensus-level" class="status-value">60%</span>
+            </div>
+        </div>
+
+        <!-- Permission Panel -->
+        <div id="permission-panel" class="permission-panel">
+            <h3>⚠️ Izin Sensor Diperlukan</h3>
+            <p>Sistem memerlukan akses ke sensor accelerometer untuk mendeteksi pergerakan.</p>
+            <button id="request-permission" class="btn btn-primary">Izinkan Akses Sensor</button>
+        </div>
+
+        <!-- Sensor Display -->
+        <div class="sensor-panel">
+            <h3>📊 Sensor Accelerometer</h3>
+            <div class="sensor-data">
+                <div class="sensor-value">
+                    <span>X: </span><span id="accel-x">0.00</span>
+                </div>
+                <div class="sensor-value">
+                    <span>Y: </span><span id="accel-y">0.00</span>
+                </div>
+                <div class="sensor-value">
+                    <span>Z: </span><span id="accel-z">0.00</span>
+                </div>
+            </div>
+            <div class="vibration-indicator">
+                <div id="vibration-bar" class="vibration-bar"></div>
+                <span>Intensitas Getaran: <span id="vibration-level">0%</span></span>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <button id="simulate-vibration" class="btn btn-warning">
+                🎯 Simulasi Getaran
+            </button>
+            <button id="start-detection" class="btn btn-primary">
+                🔍 Mulai Deteksi
+            </button>
+            <button id="stop-detection" class="btn btn-secondary">
+                ⏹️ Stop Deteksi
+            </button>
+        </div>
+
+        <!-- Log Panel -->
+        <div class="log-panel">
+            <h3>📝 Log Sistem</h3>
+            <div id="system-log" class="log-container">
+                <div class="log-entry">Sistem SIGMA siap...</div>
+            </div>
+        </div>
+
+        <!-- Alert Panel -->
+        <div id="alert-panel" class="alert-panel hidden">
+            <div class="alert-content">
+                <div class="alert-icon">🚨</div>
+                <div class="alert-message">
+                    <h3>PERINGATAN GEMPA!</h3>
+                    <p>Gempa terdeteksi di wilayah Anda</p>
+                    <p><strong>Segera cari tempat berlindung!</strong></p>
+                    <div class="alert-details">
+                        <span>Waktu: <span id="alert-time">-</span></span>
+                        <span>Kekuatan: <span id="alert-magnitude">-</span></span>
+                        <span>Konfirmasi: <span id="alert-confirmation">-</span> node</span>
+                    </div>
+                </div>
+                <button id="close-alert" class="btn btn-danger">Tutup</button>
+            </div>
+        </div>
+
+        <!-- Blockchain Panel -->
+        <div class="blockchain-panel">
+            <h3>⛓️ Blockchain Records</h3>
+            <div id="blockchain-log" class="blockchain-container">
+                <div class="block-entry">Blockchain initialized...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class EdgeComputing {
+            constructor() {
+                this.sensorData = { x: 0, y: 0, z: 0 };
+                this.isMonitoring = false;
+                this.vibrationThreshold = 2.5;
+                this.normalRange = { min: -1, max: 1 };
+                this.deviceMotionHandler = null;
+            }
+
+            // Metode untuk memulai pembacaan sensor nyata
+            startRealSensorReading() {
+                if (!this.isMonitoring) return;
+                
+                // Menggunakan DeviceMotion API untuk membaca sensor accelerometer
+                this.deviceMotionHandler = (event) => {
+                    const acceleration = event.accelerationIncludingGravity;
+                    
+                    if (acceleration) {
+                        this.sensorData = {
+                            x: acceleration.x || 0,
+                            y: acceleration.y || 0,
+                            z: acceleration.z || 0
+                        };
+                        
+                        this.updateDisplay();
+                    }
+                };
+                
+                window.addEventListener('devicemotion', this.deviceMotionHandler);
+                this.addLog("🟢 Edge Computing: Sensor accelerometer aktif");
+            }
+
+            // Metode untuk menghentikan pembacaan sensor
+            stopRealSensorReading() {
+                if (this.deviceMotionHandler) {
+                    window.removeEventListener('devicemotion', this.deviceMotionHandler);
+                    this.deviceMotionHandler = null;
+                    this.addLog("🔴 Edge Computing: Sensor accelerometer dihentikan");
+                }
+            }
+
+            // Simulasi pembacaan sensor (untuk pengujian)
+            simulateSensorReading() {
+                if (!this.isMonitoring) return;
+
+                const baseVibration = Math.random() > 0.95 ? Math.random() * 5 + 2 : 0;
+                
+                this.sensorData = {
+                    x: (Math.random() * 2 - 1) + baseVibration,
+                    y: (Math.random() * 2 - 1) + baseVibration,
+                    z: (Math.random() * 2 - 1) + baseVibration
+                };
+
+                this.updateDisplay();
+                return this.sensorData;
+            }
+
+            processLocally(sensorData) {
+                const vibrationIntensity = this.calculateVibrationIntensity(sensorData);
+                const isPotentialEarthquake = vibrationIntensity > this.vibrationThreshold;
+                
+                return {
+                    intensity: vibrationIntensity,
+                    isPotential: isPotentialEarthquake,
+                    timestamp: new Date().toISOString(),
+                    processedLocally: true
+                };
+            }
+
+            calculateVibrationIntensity(data) {
+                return Math.sqrt(data.x ** 2 + data.y ** 2 + data.z ** 2);
+            }
+
+            updateDisplay() {
+                document.getElementById('accel-x').textContent = this.sensorData.x.toFixed(2);
+                document.getElementById('accel-y').textContent = this.sensorData.y.toFixed(2);
+                document.getElementById('accel-z').textContent = this.sensorData.z.toFixed(2);
+                
+                const intensity = this.calculateVibrationIntensity(this.sensorData);
+                const vibrationPercent = Math.min(100, (intensity / 5) * 100);
+                
+                document.getElementById('vibration-bar').style.width = vibrationPercent + '%';
+                document.getElementById('vibration-level').textContent = vibrationPercent.toFixed(0) + '%';
+            }
+
+            startMonitoring(useRealSensor = true) {
+                this.isMonitoring = true;
+                this.addLog("🟢 Edge Computing: Memulai monitoring sensor...");
+                
+                if (useRealSensor && window.DeviceMotionEvent) {
+                    this.startRealSensorReading();
+                } else {
+                    this.sensorInterval = setInterval(() => {
+                        this.simulateSensorReading();
+                    }, 500);
+                }
+            }
+
+            stopMonitoring() {
+                this.isMonitoring = false;
+                
+                // Hentikan pembacaan sensor nyata
+                this.stopRealSensorReading();
+                
+                // Hentikan simulasi
+                if (this.sensorInterval) {
+                    clearInterval(this.sensorInterval);
+                }
+                
+                this.addLog("🔴 Edge Computing: Monitoring dihentikan");
+            }
+
+            addLog(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.textContent = `[EDGE] ${new Date().toLocaleTimeString()} - ${message}`;
+                document.getElementById('system-log').prepend(logEntry);
+            }
+        }
+
+        class SwarmIntelligence {
+            constructor() {
+                this.neighborNodes = this.generateNeighborNodes(5);
+                this.consensusThreshold = 0.6;
+                this.consensusReached = false;
+            }
+
+            generateNeighborNodes(count) {
+                const nodes = [];
+                for (let i = 1; i <= count; i++) {
+                    nodes.push({
+                        id: `node-${i}`,
+                        distance: Math.random() * 100,
+                        reliability: Math.random() * 0.3 + 0.7,
+                        isOnline: Math.random() > 0.2
+                    });
+                }
+                return nodes;
+            }
+
+            async requestConsensus(vibrationData) {
+                this.addLog("🐝 Swarm: Memulai konsensus dengan tetangga...");
+                
+                const requests = this.neighborNodes.map(node => 
+                    this.queryNode(node, vibrationData)
+                );
+
+                const responses = await Promise.all(requests);
+                const validResponses = responses.filter(r => r !== null);
+                
+                return this.calculateConsensus(validResponses, vibrationData);
+            }
+
+            async queryNode(node, vibrationData) {
+                if (!node.isOnline) {
+                    this.addLog(`❌ Node ${node.id} offline`);
+                    return null;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, Math.random() * 100 + 50));
+                
+                const shouldConfirm = Math.random() < node.reliability && 
+                                     vibrationData.intensity > 1.5;
+                
+                return {
+                    nodeId: node.id,
+                    confirmsEarthquake: shouldConfirm,
+                    confidence: Math.random() * node.reliability,
+                    timestamp: new Date().toISOString()
+                };
+            }
+
+            calculateConsensus(responses, vibrationData) {
+                if (responses.length === 0) {
+                    this.addLog("⚠️ Swarm: Tidak ada respon dari tetangga");
+                    return { reached: false, ratio: 0, totalNodes: 0 };
+                }
+
+                const positiveVotes = responses.filter(r => r.confirmsEarthquake).length;
+                const consensusRatio = positiveVotes / responses.length;
+                const reached = consensusRatio >= this.consensusThreshold;
+
+                this.addLog(`📊 Swarm: ${positiveVotes}/${responses.length} setuju (${(consensusRatio * 100).toFixed(1)}%)`);
+
+                if (reached) {
+                    this.addLog("✅ Swarm: KONSENSUS TERCAPAI! Gempa dikonfirmasi");
+                } else {
+                    this.addLog("❌ Swarm: Konsensus tidak tercapai");
+                }
+
+                return {
+                    reached: reached,
+                    ratio: consensusRatio,
+                    totalNodes: responses.length,
+                    positiveVotes: positiveVotes,
+                    intensity: vibrationData.intensity
+                };
+            }
+
+            updateNodeDisplay(activeCount) {
+                document.getElementById('active-nodes').textContent = activeCount;
+                document.getElementById('consensus-level').textContent = (this.consensusThreshold * 100) + '%';
+            }
+
+            addLog(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.textContent = `[SWARM] ${new Date().toLocaleTimeString()} - ${message}`;
+                document.getElementById('system-log').prepend(logEntry);
+            }
+        }
+
+        class Blockchain {
+            constructor() {
+                this.chain = [this.createGenesisBlock()];
+                this.difficulty = 2;
+            }
+
+            createGenesisBlock() {
+                return {
+                    index: 0,
+                    timestamp: new Date().toISOString(),
+                    data: {
+                        type: "GENESIS",
+                        message: "Blockchain SIGMA initialized"
+                    },
+                    previousHash: "0",
+                    hash: this.calculateHash(0, new Date().toISOString(), "GENESIS", "0")
+                };
+            }
+
+            addEarthquakeEvent(consensusData, vibrationData) {
+                const latestBlock = this.getLatestBlock();
+                const newIndex = latestBlock.index + 1;
+                
+                const blockData = {
+                    type: "EARTHQUAKE_EVENT",
+                    location: this.getSimulatedGPS(),
+                    magnitude: vibrationData.intensity.toFixed(2),
+                    consensus: {
+                        ratio: consensusData.ratio,
+                        totalNodes: consensusData.totalNodes,
+                        positiveVotes: consensusData.positiveVotes
+                    },
+                    timestamp: new Date().toISOString(),
+                    signature: this.generateSignature()
+                };
+
+                const newBlock = {
+                    index: newIndex,
+                    timestamp: blockData.timestamp,
+                    data: blockData,
+                    previousHash: latestBlock.hash,
+                    hash: this.calculateHash(newIndex, blockData.timestamp, blockData, latestBlock.hash)
+                };
+
+                this.chain.push(newBlock);
+                this.displayBlock(newBlock);
+                this.addLog(`⛓️ Blockchain: Event gempa tercatat di block #${newIndex}`);
+
+                return newBlock;
+            }
+
+            calculateHash(index, timestamp, data, previousHash) {
+                const input = index + timestamp + JSON.stringify(data) + previousHash;
+                let hash = 0;
+                
+                for (let i = 0; i < input.length; i++) {
+                    const char = input.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                
+                return Math.abs(hash).toString(16).substring(0, 16);
+            }
+
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+
+            generateSignature() {
+                return 'sig_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            getSimulatedGPS() {
+                const locations = [
+                    "Surabaya Pusat (-7.250445, 112.768845)",
+                    "Surabaya Barat (-7.287682, 112.738861)", 
+                    "Surabaya Timur (-7.289185, 112.800415)",
+                    "Surabaya Utara (-7.208798, 112.732292)",
+                    "Surabaya Selatan (-7.320225, 112.768989)"
+                ];
+                return locations[Math.floor(Math.random() * locations.length)];
+            }
+
+            displayBlock(block) {
+                const blockEntry = document.createElement('div');
+                blockEntry.className = 'block-entry';
+                blockEntry.innerHTML = `
+                    <strong>Block #${block.index}</strong><br>
+                    📍 ${block.data.location}<br>
+                    💪 Magnitude: ${block.data.magnitude}<br>
+                    🤝 Konsensus: ${(block.data.consensus.ratio * 100).toFixed(1)}%<br>
+                    ⏰ ${new Date(block.timestamp).toLocaleTimeString()}<br>
+                    🔗 Hash: ${block.hash.substring(0, 12)}...
+                `;
+                document.getElementById('blockchain-log').prepend(blockEntry);
+            }
+
+            addLog(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.textContent = `[BLOCKCHAIN] ${new Date().toLocaleTimeString()} - ${message}`;
+                document.getElementById('system-log').prepend(logEntry);
+            }
+        }
+
+        class SigmaApp {
+            constructor() {
+                this.edgeComputing = new EdgeComputing();
+                this.swarmIntelligence = new SwarmIntelligence();
+                this.blockchain = new Blockchain();
+                this.isRunning = false;
+                this.useRealSensor = false;
+                
+                this.initializeEventListeners();
+                this.checkSensorPermission();
+                this.addLog("🚀 Aplikasi SIGMA siap!");
+            }
+
+            initializeEventListeners() {
+                document.getElementById('start-detection').addEventListener('click', () => {
+                    this.startDetection();
+                });
+
+                document.getElementById('stop-detection').addEventListener('click', () => {
+                    this.stopDetection();
+                });
+
+                document.getElementById('simulate-vibration').addEventListener('click', () => {
+                    this.simulateEarthquake();
+                });
+
+                document.getElementById('close-alert').addEventListener('click', () => {
+                    this.hideAlert();
+                });
+
+                document.getElementById('request-permission').addEventListener('click', () => {
+                    this.requestSensorPermission();
+                });
+
+                this.setupShakeDetection();
+            }
+
+            // Memeriksa apakah sensor tersedia dan izin sudah diberikan
+            checkSensorPermission() {
+                if (!window.DeviceMotionEvent) {
+                    this.addLog("❌ Sensor accelerometer tidak tersedia di browser ini");
+                    document.getElementById('permission-panel').innerHTML = `
+                        <h3>⚠️ Sensor Tidak Tersedia</h3>
+                        <p>Browser Anda tidak mendukung sensor accelerometer atau DeviceMotion API.</p>
+                        <p>Sistem akan menggunakan simulasi sensor.</p>
+                    `;
+                    this.useRealSensor = false;
+                } else {
+                    // Periksa apakah izin sudah diberikan
+                    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                        // iOS 13+ memerlukan permintaan izin eksplisit
+                        this.addLog("ℹ️ Sensor tersedia, memerlukan izin pengguna");
+                    } else {
+                        // Browser lain biasanya tidak memerlukan izin eksplisit
+                        this.addLog("✅ Sensor tersedia dan dapat diakses");
+                        this.useRealSensor = true;
+                        document.getElementById('permission-panel').classList.add('hidden');
+                    }
+                }
+            }
+
+            // Meminta izin akses sensor (terutama untuk iOS)
+            async requestSensorPermission() {
+                if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                    try {
+                        const permission = await DeviceMotionEvent.requestPermission();
+                        if (permission === 'granted') {
+                            this.addLog("✅ Izin sensor diberikan");
+                            this.useRealSensor = true;
+                            document.getElementById('permission-panel').classList.add('hidden');
+                        } else {
+                            this.addLog("❌ Izin sensor ditolak");
+                            this.useRealSensor = false;
+                        }
+                    } catch (error) {
+                        this.addLog("❌ Gagal meminta izin sensor: " + error);
+                        this.useRealSensor = false;
+                    }
+                } else {
+                    // Browser yang tidak memerlukan izin eksplisit
+                    this.addLog("✅ Sensor dapat diakses tanpa izin eksplisit");
+                    this.useRealSensor = true;
+                    document.getElementById('permission-panel').classList.add('hidden');
+                }
+            }
+
+            startDetection() {
+                if (this.isRunning) return;
+                
+                this.isRunning = true;
+                this.edgeComputing.startMonitoring(this.useRealSensor);
+                
+                this.detectionLoop = setInterval(async () => {
+                    const sensorData = this.edgeComputing.sensorData;
+                    const processedData = this.edgeComputing.processLocally(sensorData);
+                    
+                    if (processedData.isPotential) {
+                        this.addLog("⚠️ Getaran kuat terdeteksi! Memulai konsensus...");
+                        
+                        const consensus = await this.swarmIntelligence.requestConsensus(processedData);
+                        
+                        if (consensus.reached) {
+                            this.triggerEarthquakeAlert(consensus, processedData);
+                            
+                            const block = this.blockchain.addEarthquakeEvent(consensus, processedData);
+                            
+                            this.addLog("✅ Sistem: Gempa dikonfirmasi dan tercatat di blockchain");
+                        }
+                    }
+                }, 2000);
+                
+                this.addLog("🔍 Sistem deteksi aktif");
+            }
+
+            stopDetection() {
+                this.isRunning = false;
+                this.edgeComputing.stopMonitoring();
+                
+                if (this.detectionLoop) {
+                    clearInterval(this.detectionLoop);
+                }
+                
+                this.addLog("⏹️ Sistem deteksi dihentikan");
+            }
+
+            async simulateEarthquake() {
+                this.addLog("🎯 SIMULASI: Getaran kuat dimulai...");
+                
+                const strongVibration = {
+                    x: 3.5 + Math.random() * 2,
+                    y: 3.2 + Math.random() * 2, 
+                    z: 3.8 + Math.random() * 2
+                };
+                
+                this.edgeComputing.sensorData = strongVibration;
+                this.edgeComputing.updateDisplay();
+                
+                const processedData = this.edgeComputing.processLocally(strongVibration);
+                const consensus = await this.swarmIntelligence.requestConsensus(processedData);
+                
+                if (consensus.reached) {
+                    this.triggerEarthquakeAlert(consensus, processedData);
+                    this.blockchain.addEarthquakeEvent(consensus, processedData);
+                }
+            }
+
+            triggerEarthquakeAlert(consensus, vibrationData) {
+                document.getElementById('alert-time').textContent = new Date().toLocaleTimeString();
+                document.getElementById('alert-magnitude').textContent = vibrationData.intensity.toFixed(2);
+                document.getElementById('alert-confirmation').textContent = consensus.positiveVotes;
+                
+                document.getElementById('alert-panel').classList.remove('hidden');
+                document.body.classList.add('earthquake-detected');
+                
+                this.playAlertSound();
+            }
+
+            hideAlert() {
+                document.getElementById('alert-panel').classList.add('hidden');
+                document.body.classList.remove('earthquake-detected');
+            }
+
+            playAlertSound() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                } catch (e) {
+                    console.log("Audio tidak didukung di browser ini");
+                }
+            }
+
+            setupShakeDetection() {
+                let lastUpdate = 0;
+                let x1 = 0, y1 = 0, z1 = 0;
+                let x2 = 0, y2 = 0, z2 = 0;
+
+                if (window.DeviceMotionEvent) {
+                    window.addEventListener('devicemotion', (event) => {
+                        const acceleration = event.accelerationIncludingGravity;
+                        const currentTime = new Date().getTime();
+                        
+                        if ((currentTime - lastUpdate) > 100) {
+                            const diffTime = currentTime - lastUpdate;
+                            lastUpdate = currentTime;
+                            
+                            x2 = acceleration.x;
+                            y2 = acceleration.y; 
+                            z2 = acceleration.z;
+                            
+                            const speed = Math.abs(x2 + y2 + z2 - x1 - y1 - z1) / diffTime * 10000;
+                            
+                            if (speed > 800) {
+                                this.addLog("📱 Shake terdeteksi! Simulasi getaran...");
+                                this.simulateEarthquake();
+                            }
+                            
+                            x1 = x2;
+                            y1 = y2;
+                            z1 = z2;
+                        }
+                    });
+                }
+            }
+
+            addLog(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.textContent = `[SYSTEM] ${new Date().toLocaleTimeString()} - ${message}`;
+                document.getElementById('system-log').prepend(logEntry);
+            }
+        }
+
+        // Initialize app ketika DOM ready
+        document.addEventListener('DOMContentLoaded', () => {
+            window.sigmaApp = new SigmaApp();
+        });
+    </script>
+</body>
+</html>
